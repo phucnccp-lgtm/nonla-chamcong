@@ -51,7 +51,7 @@
 
 <script>
   /* ====== DÁN LINK ỨNG DỤNG WEB APPS SCRIPT (ĐUÔI /exec) VÀO GIỮA HAI DẤU NHÁY ====== */
-  var APP_URL = 'https://script.google.com/macros/s/AKfycbwhB2oSCQupmUsreh9AWafREw0O9sixGteCXdZLObVyGL-lbC2ZnZhXeQ9-HhKRLnB_gQ/exec';
+  var APP_URL = 'DAN_LINK_EXEC_VAO_DAY';
   /* ================================================================================ */
 
   var frame = document.getElementById('frame');
@@ -117,6 +117,26 @@
         : 'Lấy vị trí quá lâu. Hãy bật "Vị trí chính xác" và thử lại.';
       reply({ type: 'nonla-gps', ok: false, error: m });
     }, { enableHighAccuracy: true, timeout: 18000, maximumAge: 0 });
+  });
+
+  /* Lưu hộ app chấm công: mã thiết bị và phiên đăng nhập.
+     iPhone (Safari) xóa bộ nhớ của khung Google mỗi lần thoát trình duyệt, còn bộ nhớ của
+     vỏ app (trang chính) được giữ lâu dài. Chỉ nhận các khóa bắt đầu bằng "nl_". */
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (!e.source || !GAS_ORIGIN.test(e.origin)) return;
+    if (d.type === 'nonla-store-get' && d.id) {
+      var data = {};
+      ['nl_device', 'nl_token', 'nl_user'].forEach(function (k) {
+        try { data[k] = localStorage.getItem('shell_' + k); } catch (x) { data[k] = null; }
+      });
+      try { e.source.postMessage({ type: 'nonla-store-data', id: d.id, data: data }, e.origin); } catch (x) {}
+    } else if (d.type === 'nonla-store-set' && /^nl_[a-z]+$/.test(d.key || '')) {
+      try {
+        if (d.value == null) localStorage.removeItem('shell_' + d.key);
+        else localStorage.setItem('shell_' + d.key, String(d.value).slice(0, 200));
+      } catch (x) {}
+    }
   });
 
   if ('serviceWorker' in navigator) {
